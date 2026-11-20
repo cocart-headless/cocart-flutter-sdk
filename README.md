@@ -14,13 +14,15 @@ Official Flutter SDK for the [CoCart](https://cocartapi.com) REST API. Build hea
 
 * [ ] Add SDK docs to documentation site
 * [ ] Add support for Cart API extras
-* [ ] Add Checkout API support
+* [x] Add Checkout API support — implemented ([`client.checkout()`](docs/checkout.md)); needs CoCart Plus 2.0, which isn't released yet
+* [x] Add Customers Account API support — implemented ([`client.account()`](docs/account.md)); needs CoCart Plus 2.0, which isn't released yet
 
 ## Requirements
 
 - Flutter 3.10+
 - Dart 3.0+
 - CoCart plugin installed on your WooCommerce store
+- CoCart Plus 2.0 for the account and checkout APIs (not released yet)
 - CoCart JWT Authentication plugin (optional, for JWT auth)
 
 ## Support Policy
@@ -95,8 +97,8 @@ void main() async {
 | [Authentication](docs/authentication.md) | Guest, Basic Auth, JWT, Consumer Keys, auth switching |
 | [Cart API](docs/cart.md) | Add/update/remove items, coupons, shipping, fees, cross-sells |
 | [Products API](docs/products.md) | Browse, filter, search products, categories, brands, reviews, shipping rates |
-| [Account API](docs/account.md) | Profile, orders, downloads, reviews (not yet released in the CoCart plugin) |
-| [Checkout](docs/checkout.md) | Place orders and take payment, 3D Secure, saved payment methods, the thank-you page, paying for unpaid orders, finding out how a checkout ended (CoCart Plus 2.0) |
+| [Account API](docs/account.md) | Registration, profile, password, addresses, orders, downloads, reviews and subscriptions (needs CoCart Plus 2.0, not released yet) |
+| [Checkout](docs/checkout.md) | Place orders and take payment, 3D Secure, saved payment methods, the thank-you page, paying for unpaid orders, finding out how a checkout ended (needs CoCart Plus 2.0, not released yet) |
 | [Sessions API](docs/sessions.md) | Admin session management, storage adapters |
 | [Error Handling](docs/error-handling.md) | Error hierarchy, HTTP status mapping, validation errors |
 | [Extension Data](docs/extension-data.md) | Data CoCart Plus adds for supported plugins, and sending the customer's choices |
