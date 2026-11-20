@@ -17,6 +17,7 @@ try {
 ```
 CoCartException (base)
 ├── AuthException
+│   └── TwoFactorAuthRequiredException
 ├── NetworkException
 ├── RateLimitException
 └── VersionError
@@ -58,6 +59,32 @@ try {
 | `message` | `String` | Human-readable error message |
 | `statusCode` | `int?` | HTTP status code (if from a response) |
 | `data` | `Map<String, dynamic>?` | Full response body for inspection |
+| `errorCode` | `String?` | The API error code (`data['code']`), e.g. `'cocart_not_enough_in_stock'` |
+| `fields` | `Map<String, String>` | Every field at fault, by path, with its message (`data.fields`), e.g. `{'billing.postcode': 'Enter a valid postcode.'}`. Empty when the error isn't about fields |
+| `field` | `String?` | The first field at fault (`data.field`), e.g. `'billing.postcode'` |
+| `reason` | `String?` | The underlying plugin's own reason, when there is one (`data.reason`) |
+
+CoCart Plus checks a whole form at once, so show each of `fields` next to its input:
+
+```dart
+try {
+  await client.checkout().update({'billing_address': address});
+} on CoCartException catch (e) {
+  e.fields.forEach((path, message) => showFieldError(path, message));
+}
+```
+
+`getCart()` returns the cart sent with an error, or `null`. Since CoCart Starter 5, `cocart_item_not_in_cart` carries the current cart, so you can refresh the page without another request:
+
+```dart
+try {
+  await client.cart().updateItem('item_key_abc', 2);
+} on CoCartException catch (e) {
+  if (e.errorCode == 'cocart_item_not_in_cart') {
+    final cart = e.getCart(); // the cart as it is now
+  }
+}
+```
 
 ### RateLimitException
 
@@ -77,12 +104,14 @@ Extends `CoCartException` with:
 
 | HTTP Status | Error Thrown | Typical Causes |
 |---|---|---|
-| 400 | `CoCartException` | Invalid input, out of stock |
-| 401 | `CoCartException` | Missing or invalid credentials |
-| 403 | `CoCartException` | Expired token, insufficient permissions |
+| 400 | `CoCartException` | Invalid input, out of stock, a field at fault (`fields`) |
+| 401 | `AuthException` | Missing or invalid credentials |
+| 401 (`cocart_2fa_required`) | `TwoFactorAuthRequiredException` | JWT login needs a two-factor code |
+| 403 | `AuthException` | Expired token, insufficient permissions |
 | 404 | `CoCartException` | Endpoint not found, product not found |
-| 429 | `RateLimitException` | Too many requests |
-| 500 | `CoCartException` | Server error |
+| 409 | `CoCartException` | A refused state, whatever its code says: `cocart_order_invalid_status`, `cocart_payment_in_progress`, `cocart_checkout_total_mismatch` |
+| 429 | `RateLimitException` | Too many requests. `retryAfter` comes from `RateLimit-Retry-After` (what CoCart Plus sends), else `Retry-After` |
+| 5xx | `CoCartException` | Server error |
 | Network failure | `NetworkException` | Timeout, no connection |
 
 ## Client-Side Validation Errors
@@ -156,7 +185,7 @@ try {
   await client.products().find(99999);
 } on CoCartException catch (e) {
   print(e.statusCode); // 404
-  print(e.data?['code']); // 'cocart_product_not_found'
+  print(e.errorCode); // 'cocart_product_not_found'
 }
 ```
 
@@ -167,9 +196,13 @@ try {
   await client.cart().addItem(42, 100);
 } on CoCartException catch (e) {
   print(e.statusCode); // 400
-  print(e.data?['code']); // 'cocart_not_enough_in_stock'
+  print(e.errorCode); // 'cocart_not_enough_in_stock'
 }
 ```
+
+### Expired Guest Cart
+
+CoCart Starter 5 refuses a guest cart key whose cart no longer exists (`404 cocart_invalid_cart`), for example after it expired. You don't need to handle it: the client forgets the stored cart key and retries the request once as a new guest. A logged-in customer's request isn't retried, and the error is thrown if the retry fails too.
 
 ### Network / Timeout Errors
 
@@ -183,3 +216,5 @@ try {
   print('Network error: ${e.message}');
 }
 ```
+
+Error messages never include the URL's query string, so a guest's cart key or an order key doesn't end up in your logs or crash reports. The CoCart Plus routes (checkout, account, order-received…) name the method and route: `GET /cocart/v2/order-received/12: Not found. [cocart_order_not_found]`.

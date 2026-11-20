@@ -84,6 +84,30 @@ final response = await client.cart().addItem(123, 1, {
 });
 ```
 
+### Choices for CoCart Plus's Supported Plugins
+
+The options also carry the customer's choice for a plugin CoCart Plus supports: a subscription plan, a gift recipient or a warranty. Other plugins' fields pass through too. See [Extension Data](extension-data.md) for where the choices come from.
+
+```dart
+// A subscription plan: an option's `value` from the product's
+// extensions.subscription_schemes ('0' is one-time)
+await client.cart().addItem(306, 1, {'convert_to_sub': '1_month_0'});
+
+// A gift recipient (Gifting for WooCommerce Subscriptions)
+await client.cart().addItem(302, 1, {'recipient_email': 'friend@example.com'});
+
+// A warranty: an option's `key` from the product's extensions.warranty.options
+await client.cart().addItem(154, 1, {
+  'item_data': {'warranty': '1-year'},
+});
+```
+
+Switch a cart item to another subscription plan, or to one-time with `'0'`:
+
+```dart
+await client.cart().changePlan('item_key_abc', '0');
+```
+
 ### Add a Variable Product
 
 ```dart
@@ -172,7 +196,12 @@ await client.cart().restoreItem('item_key_abc');
 
 // Get all removed items
 final removed = await client.cart().getRemovedItems();
+
+// Remove every item but keep coupons, fees and customer details (CoCart Plus)
+await client.cart().removeAllItems();
 ```
+
+`clear()` empties the whole cart, coupons and fees included.
 
 ## Cart Management
 
@@ -186,6 +215,16 @@ await client.cart().calculate();
 
 // Update cart data (e.g. customer note)
 await client.cart().update({'customer_note': 'Please gift wrap'});
+```
+
+## Mini Cart
+
+> Requires the **CoCart Plus** plugin.
+
+A lighter cart response for a mini cart or cart badge:
+
+```dart
+final mini = await client.cart().getMini();
 ```
 
 ## Totals & Counts
@@ -215,15 +254,22 @@ final item = await client.cart().getItem('item_key_abc');
 // Apply a coupon
 await client.cart().applyCoupon('SAVE10');
 
-// Remove a coupon
+// A coupon restricted to certain emails, before the cart knows the customer's email
+await client.cart().applyCoupon('VIP20', email: 'jane@example.com');
+
+// Remove a coupon, or all of them
 await client.cart().removeCoupon('SAVE10');
+await client.cart().removeCoupons();
 
 // Get applied coupons
 final coupons = await client.cart().getCoupons();
 
-// Check if coupons are valid
+// Check the applied coupons are still valid
 final check = await client.cart().checkCoupons();
+final check = await client.cart().checkCoupons(email: 'jane@example.com');
 ```
+
+The code is encoded in the URL, so codes with spaces or symbols work. A code containing `/` can't be removed by code: use `removeCoupons()`.
 
 ## Customer Details
 
@@ -257,7 +303,19 @@ final customer = await client.cart().getCustomer();
 ### Get Available Shipping Methods
 
 ```dart
-final methods = await client.cart().getShippingMethods();
+final response = await client.cart().getShippingMethods();
+
+// The packages as a list, each with its `rates` keyed by rate ID and `chosen_method`
+for (final package in response.getShippingMethods()) {
+  print(package['package_name']);
+  for (final rate in (package['rates'] as Map).values) {
+    print('${rate['label']}: ${rate['cost']}'); // cost in minor units
+  }
+}
+
+// The whole field: total_packages, show_package_details,
+// has_calculated_shipping and packages (keyed by package ID)
+final shipping = response.getShipping();
 ```
 
 ### Set Shipping Method
@@ -289,11 +347,12 @@ await client.cart().calculate();
 > Requires the **CoCart Plus** plugin.
 
 ```dart
-// Get fees
-final fees = await client.cart().getFees();
+// Get fees, as a list (the cart keys them by fee ID)
+final fees = (await client.cart().getFees()).getFees();
 
-// Add a fee
+// Add a fee: name, amount, taxable, and an optional tax class
 await client.cart().addFee('Gift Wrapping', 5.99, true);
+await client.cart().addFee('Gift Wrapping', 5.99, true, 'reduced-rate');
 
 // Remove all fees
 await client.cart().removeFees();
@@ -387,8 +446,14 @@ cart.getTotals();     // Map<String, dynamic>
 cart.getItemCount();  // int
 cart.getCartKey();    // String?
 cart.getCartHash();   // String?
-cart.getNotices();    // List<dynamic>
+cart.getNotices();    // Map<String, List<String>>, keyed by type (success, error, notice, info)
 cart.getCurrency();   // Map<String, dynamic>?
+cart.getShippingMethods(); // List<Map<String, dynamic>> — the shipping packages
+cart.getShipping();   // Map<String, dynamic>? — the whole shipping field
+cart.getFees();       // List<Map<String, dynamic>>
+cart.getExtensions(); // Map<String, dynamic> — see Extension Data
+cart.getRateLimit();  // RateLimitInfo — the RateLimit-* headers (CoCart Plus)
+cart.getHeader('Cart-Key'); // String?, any response header
 cart.getTaxes();      // List<Map<String, dynamic>> — normalized {key, name, price} entries
 cart.hasTaxes();      // bool
 
@@ -401,3 +466,9 @@ cart.has('totals.discount');    // bool
 cart.toObject();  // Map<String, dynamic> (unmodifiable)
 cart.toJson();    // String (JSON)
 ```
+
+Notices are keyed by type, each a list of messages: `{'success': ['"Beanie" has been added to your cart.']}`. With none, CoCart Starter 5 sends `{}` and CoCart 4.x `[]`; `getNotices()` returns an empty map for both.
+
+## Expired Guest Carts
+
+CoCart Starter 5 refuses a guest cart key whose cart no longer exists (for example after it expired) with `cocart_invalid_cart`. The client then forgets the stored cart key and retries the request once as a new guest, so the customer starts a fresh cart instead of seeing an error. A logged-in customer's request isn't retried.

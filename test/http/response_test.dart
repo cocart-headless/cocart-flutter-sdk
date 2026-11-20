@@ -14,14 +14,14 @@ void main() {
             {'name': 'T-Shirt', 'price': '1999'},
             {'name': 'Hat', 'price': '999'},
           ],
-          'items_count': 2,
+          'item_count': 2,
           'totals': {
             'total': '2998',
             'discount': '0',
           },
           'cart_key': 'guest_abc123',
           'cart_hash': 'hash_xyz',
-          'notices': ['Item added'],
+          'notices': {'success': ['Item added']},
           'currency': {
             'currency_symbol': '\$',
             'currency_minor_unit': 2,
@@ -74,7 +74,7 @@ void main() {
     });
 
     test('getNotices()', () {
-      expect(response.getNotices(), ['Item added']);
+      expect(response.getNotices(), {'success': ['Item added']});
     });
 
     test('getCurrency()', () {
@@ -93,14 +93,14 @@ void main() {
 
     test('toObject() returns unmodifiable map', () {
       final obj = response.toObject();
-      expect(obj['items_count'], 2);
-      expect(() => obj['items_count'] = 3, throwsA(isA<UnsupportedError>()));
+      expect(obj['item_count'], 2);
+      expect(() => obj['item_count'] = 3, throwsA(isA<UnsupportedError>()));
     });
 
     test('toJson() returns valid JSON', () {
       final json = response.toJson();
       final decoded = jsonDecode(json) as Map<String, dynamic>;
-      expect(decoded['items_count'], 2);
+      expect(decoded['item_count'], 2);
     });
 
     test('getTaxes() returns array taxes as-is', () {

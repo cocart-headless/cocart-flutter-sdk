@@ -115,6 +115,16 @@ class AuthManager {
     }
   }
 
+  /// Forgets the cart key, in storage too, so the next request starts a new
+  /// guest cart.
+  Future<void> forgetCartKey() async {
+    _cartKey = null;
+    final storageKey = _options.storageKey;
+    if (storageKey != null) {
+      await _storage.delete(storageKey);
+    }
+  }
+
   /// Clears all auth state and stored session data.
   Future<void> clearSession() async {
     _cartKey = null;

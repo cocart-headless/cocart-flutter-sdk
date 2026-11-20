@@ -11,6 +11,24 @@ final client = CoCart('https://your-store.com',
     CoCartOptions(consumerKey: 'ck_123...', consumerSecret: 'cs_456...'));
 
 final sessions = await client.sessions().all();
+
+// The sessions come back as a list
+for (final session in sessions.toList()) {
+  print(session['cart_key']);
+}
+```
+
+### One Session
+
+```dart
+// A session by its cart key
+final session = await client.sessions().get('t_abc123');
+
+// The items in that session's cart
+final items = await client.sessions().getItems('t_abc123');
+
+// Delete a session
+await client.sessions().delete('t_abc123');
 ```
 
 ## Storage Adapters

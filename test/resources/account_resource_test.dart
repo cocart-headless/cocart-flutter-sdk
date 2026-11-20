@@ -50,32 +50,114 @@ void main() {
 
     // --- changePassword ---
 
-    test('changePassword remaps field names', () async {
-      mockClient.enqueueJson(<String, dynamic>{});
+    test('changePassword posts only the password fields, in one request',
+        () async {
+      mockClient.enqueueJson({'object': 'customer'});
 
       final resource = makeResource(mockClient);
       await resource.changePassword(
-          current: 'oldpass', password: 'newpass', confirm: 'newpass');
+          current: 'old-password',
+          password: 'new-password',
+          confirm: 'new-password');
 
-      final request = mockClient.requests.first as http.Request;
-      final body = jsonDecode(request.body) as Map<String, dynamic>;
-      expect(body['password_current'], 'oldpass');
-      expect(body['password_1'], 'newpass');
-      expect(body['password_2'], 'newpass');
+      expect(mockClient.requests, hasLength(1));
+      final request = mockClient.requests.single as http.Request;
+      expect(request.method, 'POST');
+      expect(request.url.path, '/wp-json/cocart/v2/my-account');
+      expect(jsonDecode(request.body), {
+        'password_current': 'old-password',
+        'password_1': 'new-password',
+        'password_2': 'new-password',
+      });
     });
 
-    test('changePassword calls change-password path', () async {
-      mockClient.enqueueJson(<String, dynamic>{});
+    // --- formatted / meta_keys ---
+
+    test('getProfile sends no query without options', () async {
+      mockClient.enqueueJson({'object': 'customer'});
+
+      await makeResource(mockClient).getProfile();
+
+      expect(mockClient.requests.single.url.hasQuery, isFalse);
+    });
+
+    test('document reads send formatted and comma-joined meta_keys',
+        () async {
+      for (var i = 0; i < 4; i++) {
+        mockClient.enqueueJson(<String, dynamic>{});
+      }
 
       final resource = makeResource(mockClient);
-      await resource.changePassword(
-          current: 'old', password: 'new', confirm: 'new');
+      await resource.getProfile(formatted: true, metaKeys: ['vip']);
+      await resource.getOrder(42,
+          formatted: false, metaKeys: ['gift_message', '_configuration']);
+      await resource.getGuestOrder(42, 'jane@example.com', formatted: true);
+      await resource.getSubscription(9, metaKeys: ['note']);
 
-      expect(mockClient.requests.first.url.toString(),
-          contains('change-password'));
+      final queries =
+          mockClient.requests.map((r) => r.url.queryParameters).toList();
+      expect(queries, [
+        {'formatted': 'true', 'meta_keys': 'vip'},
+        {'formatted': 'false', 'meta_keys': 'gift_message,_configuration'},
+        {'formatted': 'true', 'email': 'jane@example.com'},
+        {'meta_keys': 'note'},
+      ]);
     });
 
     // --- getOrders ---
+
+    test('getOrders sends no query without params', () async {
+      mockClient.enqueueJson({'orders': <dynamic>[]});
+
+      await makeResource(mockClient).getOrders();
+
+      final url = mockClient.requests.single.url;
+      expect(url.path, '/wp-json/cocart/v2/my-account/orders');
+      expect(url.hasQuery, isFalse);
+    });
+
+    test(
+        'getOrders sends the filters, joining a list of statuses and meta keys '
+        'with commas', () async {
+      mockClient.enqueueJson({'orders': <dynamic>[]});
+
+      await makeResource(mockClient).getOrders({
+        'page': 2,
+        'per_page': 20,
+        'order': 'ASC',
+        'status': ['processing', 'on-hold'],
+        'after': '2026-01-01T00:00:00',
+        'before': '2026-12-31T23:59:59',
+        'subscription_order_type': 'renewal',
+        'formatted': true,
+        'meta_keys': ['gift_message', '_configuration'],
+      });
+
+      expect(mockClient.requests.single.url.queryParameters, {
+        'page': '2',
+        'per_page': '20',
+        'order': 'ASC',
+        'status': 'processing,on-hold',
+        'after': '2026-01-01T00:00:00',
+        'before': '2026-12-31T23:59:59',
+        'subscription_order_type': 'renewal',
+        'formatted': 'true',
+        'meta_keys': 'gift_message,_configuration',
+      });
+    });
+
+    test('getSubscriptions joins a list of statuses with commas', () async {
+      mockClient.enqueueJson({'subscriptions': <dynamic>[]});
+
+      await makeResource(mockClient).getSubscriptions({
+        'page': 2,
+        'status': ['active', 'on-hold'],
+      });
+
+      final url = mockClient.requests.single.url;
+      expect(url.path, '/wp-json/cocart/v2/my-account/subscriptions');
+      expect(url.queryParameters, {'page': '2', 'status': 'active,on-hold'});
+    });
 
     test('getOrders sends GET to orders route with params', () async {
       mockClient.enqueueJson({'orders': <dynamic>[]});
@@ -116,27 +198,74 @@ void main() {
 
     // --- getOrderDownloads ---
 
-    test('getOrderDownloads calls correct path', () async {
-      mockClient.enqueueJson(<String, dynamic>{});
+    test('getOrderDownloads calls GET my-account/orders/{id}/downloads',
+        () async {
+      mockClient.enqueueJson({
+        'downloads': [
+          {'download_id': 'abc', 'name': 'Guide'},
+        ],
+      });
 
       final resource = makeResource(mockClient);
-      await resource.getOrderDownloads(3);
+      final response = await resource.getOrderDownloads(3);
 
-      expect(mockClient.requests.first.url.toString(),
-          contains('orders/3/downloads'));
+      final url = mockClient.requests.single.url;
+      expect(url.path, '/wp-json/cocart/v2/my-account/orders/3/downloads');
+      expect(url.hasQuery, isFalse);
+      expect(response.toObject(), {
+        'downloads': [
+          {'download_id': 'abc', 'name': 'Guide'},
+        ],
+      });
     });
 
     // --- getGuestOrderDownloads ---
 
-    test('getGuestOrderDownloads includes email param', () async {
-      mockClient.enqueueJson(<String, dynamic>{});
+    test('getGuestOrderDownloads sends the billing email to the same route',
+        () async {
+      mockClient.enqueueJson({'downloads': <dynamic>[]});
 
       final resource = makeResource(mockClient);
-      await resource.getGuestOrderDownloads(3, 'g@x.com');
+      final response = await resource.getGuestOrderDownloads(3, 'g@x.com');
 
-      final url = mockClient.requests.first.url.toString();
-      expect(url, contains('orders/3/downloads'));
-      expect(url, contains('email='));
+      final url = mockClient.requests.single.url;
+      expect(url.path, '/wp-json/cocart/v2/my-account/orders/3/downloads');
+      expect(url.queryParameters, {'email': 'g@x.com'});
+      expect(response.toObject(), {'downloads': <dynamic>[]});
+    });
+
+    // --- updateSubscriptionPaymentMethod ---
+
+    test('updateSubscriptionPaymentMethod reads the result from the response',
+        () async {
+      mockClient.enqueueJson({
+        'object': 'subscription',
+        'result': {
+          'code': 'payment_method_changed',
+          'message':
+              'Your subscription will now be paid with Visa ending in 4242.',
+          'action': null,
+          'redirect_url': null,
+          'error': null,
+        },
+        'id': 512,
+        'status': {'code': 'active', 'label': 'Active'},
+      });
+
+      final resource = makeResource(mockClient);
+      final result = await resource.updateSubscriptionPaymentMethod(
+          512, {'payment_method': 'stripe', 'token_id': 7});
+
+      final request = mockClient.requests.single as http.Request;
+      expect(request.url.path,
+          '/wp-json/cocart/v2/my-account/subscriptions/512/payment-method');
+      expect(jsonDecode(request.body),
+          {'payment_method': 'stripe', 'token_id': 7});
+      expect(result.code, 'payment_method_changed');
+      expect(result.isComplete, isTrue);
+      expect(result.object, 'subscription');
+      expect(result.subscriptionId, 512);
+      expect(result.orderId, isNull);
     });
 
     // --- getDownloads ---
@@ -159,8 +288,8 @@ void main() {
       final resource = makeResource(mockClient);
       await resource.getReviews();
 
-      expect(mockClient.requests.first.url.toString(),
-          contains('my-account/reviews'));
+      expect(mockClient.requests.first.url.path,
+          '/wp-json/cocart/v2/products/reviews/mine');
     });
 
     // --- rest_no_route ---

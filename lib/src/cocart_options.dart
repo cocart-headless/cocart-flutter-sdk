@@ -32,7 +32,7 @@ class CoCartOptions {
   String restPrefix;
   String namespace;
 
-  // Plugin version target
+  // CoCart plugin: 'starter' (CoCart Starter, the default) or 'legacy' (the CoCart Community plugin, 4.x)
   String mainPlugin;
 
   // Auth header override (proxy support)
@@ -61,7 +61,7 @@ class CoCartOptions {
     this.maxRetries = 2,
     this.restPrefix = 'wp-json',
     this.namespace = 'cocart',
-    this.mainPlugin = 'basic',
+    this.mainPlugin = 'starter',
     this.authHeaderName = 'Authorization',
     this.storage,
     this.encryptionKey,

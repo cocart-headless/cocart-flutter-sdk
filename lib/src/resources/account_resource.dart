@@ -1,10 +1,15 @@
 import '../errors/cocart_exception.dart';
 import '../http/http_client.dart';
 import '../http/response.dart';
+import 'checkout_result.dart';
 
 /// Account resource — accessed via `client.account()`.
 ///
-/// All methods call raw (non-namespaced) routes under cocart/v2/my-account.
+/// The customer's account: profile, address, orders, downloads, reviews,
+/// subscriptions and email verification (CoCart Plus). All methods call raw
+/// (non-namespaced) routes under `cocart/v2/my-account`, and require the
+/// customer to be authenticated (Basic Auth or JWT), except [register], the
+/// guest order lookups and [requestOrderWithdrawal].
 class AccountResource {
   final CoCartHttpClient _http;
 
@@ -19,80 +24,241 @@ class AccountResource {
         'This method is only available with another CoCart plugin. '
         'Please ask support for assistance!',
         statusCode: 404,
+        data: {'code': 'cocart_plugin_required'},
       );
 
-  Future<CoCartResponse> _getRaw(String sub,
-      [Map<String, String>? params]) async {
+  Future<CoCartResponse> _guard(Future<CoCartResponse> Function() send) async {
     try {
-      return await _http.getRaw(_path(sub), queryParams: params);
+      return await send();
     } on CoCartException catch (e) {
-      if (e.data?['code'] == 'rest_no_route') throw _pluginRequired();
+      if (e.errorCode == 'rest_no_route') throw _pluginRequired();
       rethrow;
     }
   }
 
-  Future<CoCartResponse> _postRaw(String sub,
-      [Map<String, dynamic>? body]) async {
-    try {
-      return await _http.postRaw(_path(sub), body: body);
-    } on CoCartException catch (e) {
-      if (e.data?['code'] == 'rest_no_route') throw _pluginRequired();
-      rethrow;
-    }
+  Future<CoCartResponse> _getRaw(String sub, [Map<String, String>? params]) =>
+      _guard(() => _http.getRaw(_path(sub), queryParams: params));
+
+  Future<CoCartResponse> _postRaw(String sub, [Map<String, dynamic>? body]) =>
+      _guard(() => _http.postRaw(_path(sub), body: body));
+
+  /// The query for [params], as strings, or `null` when there are none. A
+  /// list is comma-joined; `true` and `false` are sent as they read.
+  static Map<String, String>? _query(Map<String, dynamic>? params) {
+    final query = <String, String>{
+      for (final entry in (params ?? const <String, dynamic>{}).entries)
+        if (entry.value != null)
+          entry.key: entry.value is List
+              ? (entry.value as List).join(',')
+              : '${entry.value}',
+    };
+    return query.isEmpty ? null : query;
   }
+
+  /// `formatted` and `meta_keys`, the options every account document takes.
+  static Map<String, dynamic> _document(
+          bool? formatted, List<String>? metaKeys) =>
+      {
+        if (formatted != null) 'formatted': formatted,
+        if (metaKeys != null) 'meta_keys': metaKeys,
+      };
+
+  // MARK: - Registration (CoCart Plus)
+
+  /// Register a new customer. Doesn't need the customer logged in. Returns
+  /// `201` with the customer and `account_created` in `result`; log in next.
+  /// An email or username already used is a `409` (`cocart_account_exists`,
+  /// `cocart_registration_username_exists`).
+  ///
+  /// The username and password are sent as `requested_username` and
+  /// `requested_password`: CoCart treats non-empty `username` and `password`
+  /// fields as a Basic Auth attempt. [username] is optional if the store
+  /// generates usernames from the email, [password] if it generates passwords.
+  Future<CoCartResponse> register(String email,
+          {String? username, String? password}) =>
+      _guard(() => _http.postRaw('cocart/v2/register', body: {
+            'email': email,
+            if (username != null) 'requested_username': username,
+            if (password != null) 'requested_password': password,
+          }));
 
   // MARK: - Profile
 
-  /// Return the authenticated user's account profile.
-  Future<CoCartResponse> getProfile() => _getRaw('');
+  /// The signed-in customer (`object` `customer`): name, email, addresses,
+  /// order stats and `actions`. [formatted] sends prices formatted for
+  /// display, and [metaKeys] adds those customer meta keys.
+  Future<CoCartResponse> getProfile(
+          {bool? formatted, List<String>? metaKeys}) =>
+      _getRaw('', _query(_document(formatted, metaKeys)));
 
-  /// Update the authenticated user's profile fields.
+  /// Save the account details: send only what changes
+  /// (`account_first_name`, `account_last_name`, `account_display_name`,
+  /// `account_email`). Returns the customer with `account_updated` in
+  /// `result`. Every field at fault is reported at once
+  /// ([CoCartException.fields]).
   Future<CoCartResponse> updateProfile(Map<String, dynamic> data) =>
       _postRaw('', data);
 
-  /// Change the authenticated user's password.
-  ///
-  /// Fields are remapped to the wire format:
-  /// current → password_current, password → password_1, confirm → password_2.
+  /// Change the authenticated user's password (`POST my-account`). Sends
+  /// only `password_current`, `password_1` and `password_2`. Returns the
+  /// customer with `account_updated` in `result`. A wrong current password
+  /// is `cocart_account_incorrect_current_password`.
   Future<CoCartResponse> changePassword({
     required String current,
     required String password,
     required String confirm,
   }) =>
-      _postRaw('change-password', {
+      _postRaw('', {
         'password_current': current,
         'password_1': password,
         'password_2': confirm,
       });
 
+  /// Save the customer's billing and/or shipping address (`billing_address`,
+  /// `shipping_address`), each with unprefixed fields (`first_name`,
+  /// `address_1`…).
+  Future<CoCartResponse> updateAddress(Map<String, dynamic> data) =>
+      _postRaw('address', data);
+
   // MARK: - Orders
 
-  /// Return a paginated list of the user's orders.
-  Future<CoCartResponse> getOrders([Map<String, String>? params]) =>
-      _getRaw('orders', params);
+  /// The customer's orders, newest first: `{orders, pagination}` (the totals
+  /// are also in the `X-WP-Total` and `X-WP-TotalPages` headers).
+  ///
+  /// [params] takes `page`, `per_page`, `order`, `status` (one, or a list),
+  /// `after` and `before` (ISO 8601 dates), `subscription_order_type`
+  /// (`parent`, `renewal`, `switch` or `resubscribe`), `formatted` and
+  /// `meta_keys` (a list). A list is sent comma-joined.
+  Future<CoCartResponse> getOrders([Map<String, dynamic>? params]) =>
+      _getRaw('orders', _query(params));
 
-  /// Return a single order by ID.
-  Future<CoCartResponse> getOrder(int id) => _getRaw('orders/$id');
+  /// One of the customer's orders. Someone else's order is
+  /// `404 cocart_order_not_found`. [formatted] sends prices formatted for
+  /// display, and [metaKeys] adds those order meta keys.
+  Future<CoCartResponse> getOrder(int id,
+          {bool? formatted, List<String>? metaKeys}) =>
+      _getRaw('orders/$id', _query(_document(formatted, metaKeys)));
 
-  /// Return a single guest order by ID and billing email.
-  Future<CoCartResponse> getGuestOrder(int id, String email) =>
-      _getRaw('orders/$id', {'email': email});
+  /// A guest's order, looked up with its billing email. It comes without its
+  /// `key`. Lookups are rate limited (`429 cocart_guest_lookup_rate_limited`).
+  Future<CoCartResponse> getGuestOrder(int id, String email,
+          {bool? formatted, List<String>? metaKeys}) =>
+      _getRaw('orders/$id',
+          _query({..._document(formatted, metaKeys), 'email': email}));
+
+  /// Cancel one of the customer's orders where WooCommerce allows it (for
+  /// example a pending or failed order).
+  Future<CoCartResponse> cancelOrder(int id) => _postRaw('orders/$id/cancel');
 
   // MARK: - Downloads
 
-  /// Return downloadable files for a specific order.
+  /// The files one of the customer's orders can download:
+  /// `{downloads: [...]}`.
   Future<CoCartResponse> getOrderDownloads(int id) =>
       _getRaw('orders/$id/downloads');
 
-  /// Return downloadable files for a specific guest order.
+  /// The files a guest's order can download, looked up with its billing
+  /// email: `{downloads: [...]}`.
   Future<CoCartResponse> getGuestOrderDownloads(int id, String email) =>
       _getRaw('orders/$id/downloads', {'email': email});
 
-  /// Return all downloadable files available to the authenticated user.
+  /// Every file the customer can download: `{downloads: [...]}`.
   Future<CoCartResponse> getDownloads() => _getRaw('downloads');
 
   // MARK: - Reviews
 
-  /// Return the authenticated user's product reviews.
-  Future<CoCartResponse> getReviews() => _getRaw('reviews');
+  /// The customer's product reviews (`GET products/reviews/mine`).
+  Future<CoCartResponse> getReviews([Map<String, String>? params]) =>
+      _http.get('products/reviews/mine', queryParams: params);
+
+  // MARK: - Email verification (CoCart Plus)
+
+  /// Confirm a pending email change, with the key and user ID from the emailed link.
+  Future<CoCartResponse> verifyEmail(String key, int userId) =>
+      _getRaw('verify-email', {'key': key, 'user_id': '$userId'});
+
+  /// Email the customer a link proving they own the account email, so
+  /// WooCommerce links their past guest orders to it (WooCommerce 11+). The
+  /// response's `status` is `sent`, or `throttled` (once a minute).
+  Future<CoCartResponse> sendOrderEmailVerification() =>
+      _postRaw('verify-order-email');
+
+  /// Verify the email with the key and user ID from
+  /// [sendOrderEmailVerification]'s link.
+  Future<CoCartResponse> verifyOrderEmail(String key, int userId) =>
+      _getRaw('verify-order-email', {'key': key, 'user_id': '$userId'});
+
+  // MARK: - Subscriptions (CoCart Plus with WooCommerce Subscriptions)
+
+  /// The customer's subscriptions, with `pagination`. [params] takes `page`,
+  /// `per_page`, `order`, `status` (one, or a list), `formatted` and
+  /// `meta_keys` (a list). A list is sent comma-joined.
+  Future<CoCartResponse> getSubscriptions([Map<String, dynamic>? params]) =>
+      _getRaw('subscriptions', _query(params));
+
+  /// One subscription. Pass the [email] to view it as a guest. [formatted]
+  /// sends prices formatted for display, and [metaKeys] adds those
+  /// subscription meta keys.
+  Future<CoCartResponse> getSubscription(int id,
+          {String? email, bool? formatted, List<String>? metaKeys}) =>
+      _getRaw(
+          'subscriptions/$id',
+          _query({
+            ..._document(formatted, metaKeys),
+            if (email != null) 'email': email,
+          }));
+
+  /// Suspend (put on hold) a subscription.
+  Future<CoCartResponse> suspendSubscription(int id) =>
+      _postRaw('subscriptions/$id/suspend');
+
+  /// Cancel a subscription.
+  Future<CoCartResponse> cancelSubscription(int id) =>
+      _postRaw('subscriptions/$id/cancel');
+
+  /// Reactivate a suspended subscription.
+  Future<CoCartResponse> reactivateSubscription(int id) =>
+      _postRaw('subscriptions/$id/reactivate');
+
+  /// Turn automatic renewal on or off.
+  Future<CoCartResponse> setSubscriptionAutoRenew(int id, bool enabled) =>
+      _postRaw('subscriptions/$id/auto-renew', {'enabled': enabled});
+
+  /// Change the payment method used for renewals: `payment_method` (gateway
+  /// ID, e.g. `stripe`) with a saved card's `token_id`, or a new card in
+  /// `payment_data` (the keys the gateway reads, as for
+  /// `CheckoutResource.placeOrder`).
+  ///
+  /// Returns a [CheckoutResult] read from the subscription sent back, as
+  /// checkout does: `isComplete` once changed (`payment_method_changed`,
+  /// with `subscriptionId`). A new card may need 3D Secure:
+  /// `needsConfirmation` gives the `clientSecret` to confirm, then call again
+  /// with the same input; on `needsRedirect`, open `redirectUrl`. A declined
+  /// card is a failed result, not an exception. Another change still running
+  /// is `409 cocart_payment_in_progress`.
+  Future<CheckoutResult> updateSubscriptionPaymentMethod(
+      int id, Map<String, dynamic> data) async {
+    final response = await _postRaw(
+        'subscriptions/$id/payment-method', withPaymentDataPairs(data));
+    return CheckoutResult.fromResponse(response);
+  }
+
+  /// Put an ended subscription's items in the cart to subscribe again
+  /// (checkout follows as usual).
+  Future<CoCartResponse> resubscribe(int id) =>
+      _postRaw('subscriptions/$id/resubscribe');
+
+  /// Undo [resubscribe]: restore the cart as it was before.
+  Future<CoCartResponse> cancelResubscribe(int id) =>
+      _guard(() => _http.deleteRaw(_path('subscriptions/$id/resubscribe')));
+
+  // MARK: - Order withdrawal (CoCart Plus)
+
+  /// Submit an order withdrawal (right of withdrawal) request. Doesn't need
+  /// the customer logged in. [data] takes `first_name`, `last_name`, `email`,
+  /// `email_confirmation`, `order_number`, and optionally `withdrawal_type`
+  /// (`full_order` or `specific_items_only`) and `additional_details`
+  /// (required for `specific_items_only`).
+  Future<CoCartResponse> requestOrderWithdrawal(Map<String, dynamic> data) =>
+      _guard(() => _http.postRaw('cocart/v2/order-withdrawal', body: data));
 }

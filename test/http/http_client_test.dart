@@ -13,12 +13,12 @@ void main() {
 
     test('sends only Cart-Key header for basic (default) plugin mode',
         () async {
-      mockClient.enqueueJson({'items_count': 0});
+      mockClient.enqueueJson({'item_count': 0});
 
       final options = CoCartOptions(cartKey: 'guest_abc');
       final auth = AuthManager(options, MemoryStorage());
-      final httpClient = CoCartHttpClient(
-          'https://example.com', options, auth, mockClient);
+      final httpClient =
+          CoCartHttpClient('https://example.com', options, auth, mockClient);
 
       await httpClient.get('cart');
 
@@ -29,13 +29,12 @@ void main() {
 
     test('sends only CoCart-API-Cart-Key header for legacy plugin mode',
         () async {
-      mockClient.enqueueJson({'items_count': 0});
+      mockClient.enqueueJson({'item_count': 0});
 
-      final options =
-          CoCartOptions(cartKey: 'guest_abc', mainPlugin: 'legacy');
+      final options = CoCartOptions(cartKey: 'guest_abc', mainPlugin: 'legacy');
       final auth = AuthManager(options, MemoryStorage());
-      final httpClient = CoCartHttpClient(
-          'https://example.com', options, auth, mockClient);
+      final httpClient =
+          CoCartHttpClient('https://example.com', options, auth, mockClient);
 
       await httpClient.get('cart');
 
@@ -44,18 +43,19 @@ void main() {
       expect(headers.containsKey('Cart-Key'), isFalse);
     });
 
-    test('caches body/headers from a fresh 2xx GET and serves them back '
+    test(
+        'caches body/headers from a fresh 2xx GET and serves them back '
         'on a subsequent 304', () async {
       mockClient.enqueueJson(
-        {'items_count': 3},
+        {'item_count': 3},
         headers: {'etag': 'W/"abc123"'},
       );
       mockClient.enqueue(const MockResponse(statusCode: 304, body: ''));
 
       final options = CoCartOptions();
       final auth = AuthManager(options, MemoryStorage());
-      final httpClient = CoCartHttpClient(
-          'https://example.com', options, auth, mockClient);
+      final httpClient =
+          CoCartHttpClient('https://example.com', options, auth, mockClient);
 
       final first = await httpClient.get('cart');
       expect(first.getItemCount(), 3);
@@ -72,12 +72,12 @@ void main() {
 
     test('coalesces concurrent identical GET requests into one round trip',
         () async {
-      mockClient.enqueueJson({'items_count': 5});
+      mockClient.enqueueJson({'item_count': 5});
 
       final options = CoCartOptions();
       final auth = AuthManager(options, MemoryStorage());
-      final httpClient = CoCartHttpClient(
-          'https://example.com', options, auth, mockClient);
+      final httpClient =
+          CoCartHttpClient('https://example.com', options, auth, mockClient);
 
       final future1 = httpClient.get('cart/items');
       final future2 = httpClient.get('cart/items');
@@ -92,12 +92,12 @@ void main() {
     test('retries a transient failure after a real delay and succeeds',
         () async {
       mockClient.enqueueException(Exception('simulated network error'));
-      mockClient.enqueueJson({'items_count': 1});
+      mockClient.enqueueJson({'item_count': 1});
 
       final options = CoCartOptions(maxRetries: 1);
       final auth = AuthManager(options, MemoryStorage());
-      final httpClient = CoCartHttpClient(
-          'https://example.com', options, auth, mockClient);
+      final httpClient =
+          CoCartHttpClient('https://example.com', options, auth, mockClient);
 
       final stopwatch = Stopwatch()..start();
       final response = await httpClient.get('cart');
@@ -117,13 +117,30 @@ void main() {
 
       final options = CoCartOptions(maxRetries: 1);
       final auth = AuthManager(options, MemoryStorage());
-      final httpClient = CoCartHttpClient(
-          'https://example.com', options, auth, mockClient);
+      final httpClient =
+          CoCartHttpClient('https://example.com', options, auth, mockClient);
 
       await expectLater(
         httpClient.get('cart'),
         throwsA(isA<NetworkException>()),
       );
+    });
+
+    test('does not send a POST again after a network failure', () async {
+      mockClient.enqueueException(Exception('simulated network error'));
+      mockClient.enqueueJson({'order_id': 217});
+
+      final options = CoCartOptions(maxRetries: 2);
+      final auth = AuthManager(options, MemoryStorage());
+      final httpClient =
+          CoCartHttpClient('https://example.com', options, auth, mockClient);
+
+      // It may have run before the connection dropped.
+      await expectLater(
+        httpClient.post('checkout', body: {'payment_method': 'stripe'}),
+        throwsA(isA<NetworkException>()),
+      );
+      expect(mockClient.requests.length, 1);
     });
   });
 }

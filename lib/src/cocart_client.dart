@@ -4,6 +4,7 @@ import 'http/http_client.dart';
 import 'http/response.dart';
 import 'resources/account_resource.dart';
 import 'resources/cart_resource.dart';
+import 'resources/checkout_resource.dart';
 import 'resources/jwt_resource.dart';
 import 'resources/products_resource.dart';
 import 'resources/sessions_resource.dart';
@@ -28,9 +29,10 @@ class CoCart {
 
   AccountResource account() => AccountResource(_http);
   CartResource cart() => CartResource(_http, _options);
+  CheckoutResource checkout() => CheckoutResource(_http);
   ProductsResource products() => ProductsResource(_http, _options);
   SessionsResource sessions() => SessionsResource(_http);
-  JwtResource jwt() => JwtResource(_http, _auth);
+  JwtResource jwt() => JwtResource(_http, _auth, _options);
 
   CoCart(this.siteUrl, [CoCartOptions? options])
       : _options = options ?? CoCartOptions() {
@@ -41,6 +43,11 @@ class CoCart {
   // --- Guest session ---
 
   String? getCartKey() => _auth.cartKey;
+
+  /// Restores the cart key kept by the storage (secure storage by default)
+  /// from an earlier launch. The storage is read asynchronously, so call this
+  /// once after creating the client, before the first cart request; without
+  /// it, the app starts a new cart.
   Future<void> restoreSession() => _auth.restoreSession();
   Future<void> clearSession() => _auth.clearSession();
 

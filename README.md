@@ -94,10 +94,12 @@ void main() async {
 | [Configuration & Setup](docs/installation.md) | All config options, fluent setters, custom prefixes, legacy mode |
 | [Authentication](docs/authentication.md) | Guest, Basic Auth, JWT, Consumer Keys, auth switching |
 | [Cart API](docs/cart.md) | Add/update/remove items, coupons, shipping, fees, cross-sells |
-| [Products API](docs/products.md) | Browse, filter, search products, categories, brands, reviews |
+| [Products API](docs/products.md) | Browse, filter, search products, categories, brands, reviews, shipping rates |
 | [Account API](docs/account.md) | Profile, orders, downloads, reviews (not yet released in the CoCart plugin) |
+| [Checkout](docs/checkout.md) | Place orders and take payment, 3D Secure, saved payment methods, the thank-you page, paying for unpaid orders, finding out how a checkout ended (CoCart Plus 2.0) |
 | [Sessions API](docs/sessions.md) | Admin session management, storage adapters |
 | [Error Handling](docs/error-handling.md) | Error hierarchy, HTTP status mapping, validation errors |
+| [Extension Data](docs/extension-data.md) | Data CoCart Plus adds for supported plugins, and sending the customer's choices |
 | [Utilities](docs/utilities.md) | Currency formatting, response transformer |
 
 ## Features
@@ -148,6 +150,34 @@ print(fmt.formatDecimal(4599, currency)); // "45.99"
 await client.cart().addItem(-1, 0); // ValidationError: Product ID must be a positive integer
 ```
 
+### Checkout (CoCart Plus 2.0)
+
+Call `checkout().get()` when the review screen opens (it snapshots the total the customer sees), save their changes with `update()`, then place the order. A declined card is a result, not an exception:
+
+```dart
+final result = await client.checkout().placeOrder({
+  'billing_address': {...},
+  'payment_method': 'stripe',
+  'payment_data': {'wc-stripe-payment-method': paymentMethod.id}, // gateway tokens only
+});
+
+if (result.isComplete) {
+  showThankYou(result.orderId!, result.orderKey!); // then getOrderReceived()
+} else if (result.isAwaitingPayment) {
+  // placed; the customer pays with the gateway's SDK (clientSecret) or as actionType says
+} else if (result.needsConfirmation) {
+  // confirm clientSecret with the gateway's SDK, then make the same call again
+} else if (result.needsRedirect) {
+  // open redirectUrl, then confirmReturn() when the customer comes back
+} else if (result.isPending) {
+  // the gateway hasn't confirmed yet: confirm again shortly
+} else {
+  showError(result.message); // plain text; pay again with payForOrder()
+}
+```
+
+When no answer comes back, or another request is still taking payment (`409 cocart_payment_in_progress`), `placeOrder()` throws `CheckoutOutcomeUnknownException`, and `getStatus(e.checkoutId)` says `order_placed`, `payment_required` (pay with `payForOrder()`), `in_progress` (ask again) or `not_placed` (place it again). See [Checkout](docs/checkout.md).
+
 ### Event System
 
 ```dart
@@ -155,6 +185,8 @@ client.on('request', (e) => print('${e['method']} ${e['url']}'));
 client.on('response', (e) => print('${e['status']} in ${e['duration']}ms'));
 client.on('error', (e) => print(e['error']));
 ```
+
+Events carry the full URL, whose query can hold the cart key, an order key or an email address: don't forward it to analytics or logs. Debug output (`setDebug(true)`) shows every query value as `***`.
 
 ### Secure Session Storage
 

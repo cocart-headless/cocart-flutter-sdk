@@ -37,14 +37,14 @@ final client = CoCart('https://your-store.com', CoCartOptions(
 
   // HTTP
   timeout: Duration(seconds: 30),   // Request timeout
-  maxRetries: 2,                    // Retry count on network failure
+  maxRetries: 2,                    // Retries on network failure, for GETs only
 
   // REST prefix / namespace
   restPrefix: 'wp-json',            // WordPress REST prefix
   namespace: 'cocart',              // CoCart namespace
 
   // Plugin version target
-  mainPlugin: 'basic',              // 'basic' (default) or 'legacy'
+  mainPlugin: 'starter',            // 'starter' (default) or 'legacy'
 
   // Auth header override (proxy support)
   authHeaderName: 'Authorization',  // Custom auth header name
@@ -74,7 +74,7 @@ final client = CoCart.create('https://your-store.com')
     .addHeader('X-Custom', 'value')
     .setAuthHeaderName('X-Auth-Token')
     .setETag(true)
-    .setMainPlugin('basic')
+    .setMainPlugin('starter')
     .setDebug(true);
 ```
 
@@ -83,7 +83,7 @@ final client = CoCart.create('https://your-store.com')
 | Method | Description |
 |---|---|
 | `setTimeout(int ms)` | Set request timeout in milliseconds |
-| `setMaxRetries(int n)` | Set retry count on network failure |
+| `setMaxRetries(int n)` | Set retry count on network failure (GETs only, so an order or a cart change is never sent twice) |
 | `setRestPrefix(String prefix)` | Set WordPress REST prefix |
 | `setNamespace(String ns)` | Set CoCart namespace |
 | `addHeader(String key, String value)` | Add a custom HTTP header |

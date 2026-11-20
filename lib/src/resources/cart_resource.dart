@@ -24,7 +24,15 @@ class CartResource {
   }
 
   /// Add an item to the cart.
-  //
+  ///
+  /// [options] holds the request's other fields: `variation` (a variable
+  /// product's attributes), `item_data` (custom data), `email`, `price` and
+  /// `return_item`, and the choices for CoCart Plus's supported plugins:
+  /// `convert_to_sub` (a subscription plan's `value`, `'0'` for one-time),
+  /// `recipient_email` (a gift's recipient) and `item_data`
+  /// `{'warranty': key}` (a warranty option). Other plugins' fields pass
+  /// through as given.
+  ///
   /// [productId] accepts a numeric product/variation ID or a SKU.
   /// Both resolve a non-numeric id before falling back to a 404, so
   /// [validateProductId] doesn't restrict the type here either.
@@ -216,10 +224,12 @@ class CartResource {
   /// batch sub-request path.
   String _versionedPath(String endpoint) => '/${_options.namespace}/v2/$endpoint';
 
+  /// Restore a removed item to the cart (`PUT cart/item/{item_key}`).
   Future<CoCartResponse> restoreItem(String itemKey) =>
-      _http.post('cart/item/$itemKey/restore');
+      _http.put('cart/item/$itemKey');
 
-  Future<CoCartResponse> getRemovedItems() => _http.get('cart/items/removed');
+  /// Items removed from the cart that can be restored.
+  Future<CoCartResponse> getRemovedItems() => getFiltered(['removed_items']);
 
   Future<CoCartResponse> clear() => _http.post('cart/clear');
 
@@ -230,6 +240,32 @@ class CartResource {
 
   Future<CoCartResponse> update(Map<String, dynamic> data) =>
       _http.post('cart/update', body: data);
+
+  /// Switch a cart item to another subscription plan, or to one-time with
+  /// `'0'` (CoCart Plus).
+  ///
+  /// The options are in the item's `extensions['subscription_schemes']`;
+  /// pass one's `value`. Posts the `update-item-schema` callback on
+  /// `POST cart/update`.
+  Future<CoCartResponse> changePlan(String itemKey, String value) {
+    if (itemKey.isEmpty) {
+      throw const ValidationError('changePlan() requires an item key.');
+    }
+    return update({
+      'namespace': 'update-item-schema',
+      'item_key': itemKey,
+      'convert_to_sub': value,
+    });
+  }
+
+  /// A lighter cart response for a mini cart (CoCart Plus).
+  Future<CoCartResponse> getMini([Map<String, String>? params]) =>
+      _http.get('cart/mini', queryParams: params);
+
+  /// Remove every item but keep the cart's coupons, fees and customer
+  /// details (CoCart Plus, `DELETE cart/items`). [clear] empties the whole
+  /// cart.
+  Future<CoCartResponse> removeAllItems() => _http.delete('cart/items');
 
   Future<CoCartResponse> getTotals([bool formatted = false]) =>
       _http.get('cart/totals',
@@ -244,15 +280,35 @@ class CartResource {
 
   // --- CoCart Plus ---
 
-  Future<CoCartResponse> applyCoupon(String code) =>
-      _http.post('cart/coupon', body: {'coupon': code});
+  /// Apply a coupon (CoCart Plus). Pass the customer's [email] for coupons
+  /// restricted to certain emails when the cart doesn't know it yet.
+  Future<CoCartResponse> applyCoupon(String code, {String? email}) =>
+      _http.post('cart/apply-coupon', body: {
+        'code': code,
+        if (email != null && email.isNotEmpty) 'email': email,
+      });
 
+  /// Remove a coupon (CoCart Plus).
+  ///
+  /// The code goes in the URL path, so it's encoded: codes can contain
+  /// spaces, `%`, `#`, `?` and other characters. A code containing `/` can't
+  /// be removed by code (CoCart Plus matches any path segment without `/`);
+  /// [removeCoupons] removes all of them instead.
   Future<CoCartResponse> removeCoupon(String code) =>
-      _http.delete('cart/coupon/$code');
+      _http.delete('cart/coupons/${Uri.encodeComponent(code)}');
 
-  Future<CoCartResponse> getCoupons() => _http.get('cart/coupons');
+  /// Remove every coupon from the cart (CoCart Plus).
+  Future<CoCartResponse> removeCoupons() => _http.delete('cart/coupons');
 
-  Future<CoCartResponse> checkCoupons() => _http.get('cart/check-coupons');
+  /// The coupons applied to the cart.
+  Future<CoCartResponse> getCoupons() => getFiltered(['coupons']);
+
+  /// Check the applied coupons are still valid (CoCart Plus). Pass the
+  /// customer's [email] to check coupons restricted to certain emails.
+  Future<CoCartResponse> checkCoupons({String? email}) =>
+      _http.get('cart/coupons/validate',
+          queryParams:
+              email != null && email.isNotEmpty ? {'email': email} : null);
 
   /// Update customer billing (and optionally shipping) address on the cart.
   ///
@@ -282,10 +338,13 @@ class CartResource {
     return _http.post('cart/update', body: data);
   }
 
-  Future<CoCartResponse> getCustomer() => _http.get('cart/customer');
+  /// The customer's details on the cart.
+  Future<CoCartResponse> getCustomer() => getFiltered(['customer']);
 
-  Future<CoCartResponse> getShippingMethods() =>
-      _http.get('cart/shipping-methods');
+  /// The cart's shipping packages and their rates. Read them with
+  /// [CoCartResponse.getShippingMethods] (a list of packages) or
+  /// [CoCartResponse.getShipping] (the whole field).
+  Future<CoCartResponse> getShippingMethods() => getFiltered(['shipping']);
 
   /// This endpoint does not exist in the CoCart REST API. Call
   /// [updateCustomer] with the destination address to trigger server-side
@@ -311,17 +370,24 @@ class CartResource {
         if (packageId != null) 'package_id': packageId,
       });
 
-  Future<CoCartResponse> getFees() => _http.get('cart/fees');
+  /// The cart's fees. Read them as a list with [CoCartResponse.getFees].
+  Future<CoCartResponse> getFees() => getFiltered(['fees']);
 
+  /// Add a fee to the cart (CoCart Plus). [taxClass] is the tax class to use
+  /// when the fee is taxable.
   Future<CoCartResponse> addFee(String name, double amount,
-      [bool taxable = false]) =>
-      _http.post('cart/fees', body: {
+          [bool taxable = false, String? taxClass]) =>
+      // CoCart Plus takes the amount as a string (a number is rejected as rest_invalid_param).
+      _http.post('cart/add-fee', body: {
         'name': name,
         'amount': amount.toString(),
-        'taxable': taxable.toString(),
+        'taxable': taxable,
+        if (taxClass != null && taxClass.isNotEmpty) 'tax_class': taxClass,
       });
 
-  Future<CoCartResponse> removeFees() => _http.delete('cart/fees');
+  /// Remove all fees from the cart (CoCart Plus).
+  Future<CoCartResponse> removeFees() => _http.post('cart/remove-fees');
 
-  Future<CoCartResponse> getCrossSells() => _http.get('cart/cross-sells');
+  /// Cross-sell products for the items in the cart.
+  Future<CoCartResponse> getCrossSells() => getFiltered(['cross_sells']);
 }

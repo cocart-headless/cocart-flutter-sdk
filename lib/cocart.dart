@@ -15,6 +15,8 @@ export 'src/http/response.dart';
 // Resources
 export 'src/resources/account_resource.dart';
 export 'src/resources/cart_resource.dart';
+export 'src/resources/checkout_resource.dart';
+export 'src/resources/checkout_result.dart';
 export 'src/resources/jwt_resource.dart';
 export 'src/resources/products_resource.dart';
 export 'src/resources/sessions_resource.dart';
@@ -37,4 +39,5 @@ export 'src/errors/two_factor_auth_required_exception.dart';
 export 'src/errors/validation_error.dart';
 export 'src/errors/version_error.dart';
 export 'src/errors/network_exception.dart';
+export 'src/errors/checkout_outcome_unknown_exception.dart';
 export 'src/errors/rate_limit_exception.dart';

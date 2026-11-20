@@ -129,8 +129,12 @@ client.on('error', (e) {
 | Event | Data | When |
 |---|---|---|
 | `request` | `{'method': 'GET', 'url': '...'}` | Before each HTTP request |
-| `response` | `{'status': 200, 'duration': 123}` | After a successful response |
-| `error` | `{'error': '...'}` | After a failed request (all retries exhausted) |
+| `response` | `{'method': 'GET', 'url': '...', 'status': 200, 'duration': 123, 'response': CoCartResponse}` | After a successful response |
+| `error` | `{'method': 'GET', 'url': '...', 'error': '...'}` | After an error response, or a failed request (all retries exhausted) |
+
+The CoCart Plus routes (checkout, account, order-received…) emit the same events as the others. They are never sent again after a network failure, since they can take payment, and their error messages name the method and route, e.g. `GET /cocart/v2/order-received/12: Not found. [cocart_order_not_found]`.
+
+`url` is the full URL, query string included, which can hold the cart key, an order key or an email address. Don't forward it to analytics, logs or crash reports; send the route only.
 
 ---
 
@@ -142,5 +146,7 @@ Enable debug logging to see all HTTP traffic in the console:
 final client = CoCart('https://your-store.com')
     .setDebug(true);
 
-// Prints: [CoCart] GET https://your-store.com/wp-json/cocart/v2/cart → 200 (142ms)
+// Prints: [CoCart] GET https://your-store.com/wp-json/cocart/v2/cart?cart_key=*** → 200 (142ms)
 ```
+
+Debug output shows every query value as `***`, so cart keys, order keys, emails and verification keys stay out of your logs.

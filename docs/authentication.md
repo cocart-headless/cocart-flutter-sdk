@@ -28,6 +28,8 @@ await client.restoreSession(); // Loads cart key from secure storage
 final cart = await client.cart().get();
 ```
 
+The client doesn't read storage on its own: call `restoreSession()` once, before the first request. If the stored cart has expired, the next cart request starts a new guest cart (see [Expired Guest Carts](cart.md#expired-guest-carts)).
+
 ### Resuming with a Known Cart Key
 
 If you already have a cart key (e.g. from a deep link or push notification):

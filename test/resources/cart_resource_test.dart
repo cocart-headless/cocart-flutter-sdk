@@ -41,7 +41,7 @@ void main() {
     });
 
     test('addItem sends correct request', () async {
-      mockClient.enqueueJson({'items_count': 1});
+      mockClient.enqueueJson({'item_count': 1});
 
       final options = CoCartOptions();
       final auth = AuthManager(options, MemoryStorage());
@@ -100,7 +100,7 @@ void main() {
     test('getFiltered uses _fields for basic mode', () async {
       mockClient.enqueueJson({'items': [], 'totals': {}});
 
-      final options = CoCartOptions(mainPlugin: 'basic');
+      final options = CoCartOptions(mainPlugin: 'starter');
       final auth = AuthManager(options, MemoryStorage());
       final httpClient = CoCartHttpClient(
           'https://example.com', options, auth, mockClient);
@@ -126,7 +126,7 @@ void main() {
     });
 
     test('add is alias for addItem', () async {
-      mockClient.enqueueJson({'items_count': 1});
+      mockClient.enqueueJson({'item_count': 1});
 
       final options = CoCartOptions();
       final auth = AuthManager(options, MemoryStorage());
@@ -166,7 +166,7 @@ void main() {
 
     test('addItems posts grouped-product id + child quantity map (Map form)',
         () async {
-      mockClient.enqueueJson({'items_count': 3});
+      mockClient.enqueueJson({'item_count': 3});
 
       final options = CoCartOptions();
       final auth = AuthManager(options, MemoryStorage());
@@ -188,7 +188,7 @@ void main() {
 
     test('addItems posts grouped-product id + child quantity map (List form)',
         () async {
-      mockClient.enqueueJson({'items_count': 3});
+      mockClient.enqueueJson({'item_count': 3});
 
       final options = CoCartOptions();
       final auth = AuthManager(options, MemoryStorage());

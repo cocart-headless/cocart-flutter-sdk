@@ -27,7 +27,7 @@ void main() {
     test('findBySlug works in basic mode', () async {
       mockClient.enqueueJson({'id': 1, 'slug': 'test-product'});
 
-      final options = CoCartOptions(mainPlugin: 'basic');
+      final options = CoCartOptions(mainPlugin: 'starter');
       final auth = AuthManager(options, MemoryStorage());
       final httpClient = CoCartHttpClient(
           'https://example.com', options, auth, mockClient);
@@ -35,7 +35,7 @@ void main() {
 
       await products.findBySlug('test-product');
       final url = mockClient.requests.first.url;
-      expect(url.queryParameters['slug'], 'test-product');
+      expect(url.path, '/wp-json/cocart/v2/products/test-product');
     });
 
     test('find accepts a SKU', () async {
@@ -67,7 +67,7 @@ void main() {
       expect(url.queryParameters['page'], '2');
     });
 
-    test('category passes slug as query param', () async {
+    test('byCategory passes slug as query param', () async {
       mockClient.enqueueJson({});
 
       final options = CoCartOptions();
@@ -76,7 +76,7 @@ void main() {
           'https://example.com', options, auth, mockClient);
       final products = ProductsResource(httpClient, options);
 
-      await products.category('clothing');
+      await products.byCategory('clothing');
       final url = mockClient.requests.first.url;
       expect(url.queryParameters['category'], 'clothing');
     });
