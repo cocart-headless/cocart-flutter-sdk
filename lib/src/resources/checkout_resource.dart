@@ -26,8 +26,8 @@ class CheckoutResource {
   static final _checkoutIdPattern = RegExp(r'^[A-Za-z0-9_-]{16,64}$');
 
   /// The checkout as it stands, like a receipt: items, coupons, fees,
-  /// `totals` and `total_lines`, the payment method, the addresses, each
-  /// shipping package with its rates, and `actions`.
+  /// `totals` and `total_lines`, the payment method, the addresses, and each
+  /// shipping package with its rates.
   ///
   /// Call it for the screen the customer reviews before paying: CoCart Plus
   /// remembers the total it showed, and refuses the order if the total has
@@ -163,8 +163,9 @@ class CheckoutResource {
   /// `store.privacy_url`).
   Future<CoCartResponse> getConfig() => _http.getRaw('$_route/config');
 
-  /// The payment methods for this cart: `{payment_methods: [...]}`, each
-  /// with its `supports` and the customer's `saved_tokens`.
+  /// The payment methods for this cart, as a list (read it with
+  /// `toList()`), each with its `supports` and the customer's
+  /// `saved_tokens`.
   Future<CoCartResponse> getPaymentMethods() =>
       _http.getRaw('$_route/payment-methods');
 
@@ -174,9 +175,9 @@ class CheckoutResource {
   /// guest.
   Future<List<SavedPaymentMethod>> getSavedPaymentMethods(
       {String? gateway}) async {
-    final methods = (await getPaymentMethods()).get('payment_methods');
+    final methods = (await getPaymentMethods()).toList();
     final cards = <SavedPaymentMethod>[];
-    for (final method in methods is List ? methods : const []) {
+    for (final method in methods) {
       if (method is! Map) continue;
       final id = method['id'];
       if (id is! String || (gateway != null && id != gateway)) continue;

@@ -158,11 +158,11 @@ config.get('store.terms_url');
 config.get('store.privacy_url');
 ```
 
-The payment methods for this cart, as `{payment_methods: [...]}`:
+The payment methods for this cart, as a list:
 
 ```dart
 final methods = await client.checkout().getPaymentMethods();
-for (final method in methods.get('payment_methods') as List) {
+for (final method in methods.toList()) {
   print('${method['id']}: ${method['title']}');
 }
 ```

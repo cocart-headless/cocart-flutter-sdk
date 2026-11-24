@@ -84,8 +84,8 @@ class AccountResource {
 
   // MARK: - Profile
 
-  /// The signed-in customer (`object` `customer`): name, email, addresses,
-  /// order stats and `actions`. [formatted] sends prices formatted for
+  /// The signed-in customer (`object` `customer`): name, email, addresses
+  /// and order stats. [formatted] sends prices formatted for
   /// display, and [metaKeys] adds those customer meta keys.
   Future<CoCartResponse> getProfile(
           {bool? formatted, List<String>? metaKeys}) =>
@@ -152,17 +152,18 @@ class AccountResource {
 
   // MARK: - Downloads
 
-  /// The files one of the customer's orders can download:
-  /// `{downloads: [...]}`.
+  /// The files one of the customer's orders can download, as a list (read
+  /// it with `toList()`).
   Future<CoCartResponse> getOrderDownloads(int id) =>
       _getRaw('orders/$id/downloads');
 
   /// The files a guest's order can download, looked up with its billing
-  /// email: `{downloads: [...]}`.
+  /// email, as a list (read it with `toList()`).
   Future<CoCartResponse> getGuestOrderDownloads(int id, String email) =>
       _getRaw('orders/$id/downloads', {'email': email});
 
-  /// Every file the customer can download: `{downloads: [...]}`.
+  /// Every file the customer can download, as a list (read it with
+  /// `toList()`).
   Future<CoCartResponse> getDownloads() => _getRaw('downloads');
 
   // MARK: - Reviews

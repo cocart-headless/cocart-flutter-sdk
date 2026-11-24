@@ -192,7 +192,8 @@ class CoCartResponse {
   Map<String, dynamic> toObject() => Map.unmodifiable(_data);
 
   /// The body as a list, for routes that answer with one (categories, tags,
-  /// attributes, reviews, variations); empty otherwise.
+  /// attributes, reviews, variations, payment methods, downloads); empty
+  /// otherwise.
   List<dynamic> toList() {
     final body = _body;
     return body is List ? List.unmodifiable(body) : const [];

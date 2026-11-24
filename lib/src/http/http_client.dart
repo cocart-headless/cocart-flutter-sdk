@@ -325,7 +325,8 @@ class CoCartHttpClient {
         }
 
         // Some routes answer with a list (categories, tags, attributes,
-        // reviews, variations, sessions): keep the body whatever its shape.
+        // reviews, variations, sessions, payment methods, downloads): keep
+        // the body whatever its shape.
         // An error page that isn't JSON (a proxy's 502 or 504) still reports
         // its status code.
         Object? decoded;

@@ -200,11 +200,11 @@ void main() {
 
     test('getOrderDownloads calls GET my-account/orders/{id}/downloads',
         () async {
-      mockClient.enqueueJson({
-        'downloads': [
-          {'download_id': 'abc', 'name': 'Guide'},
-        ],
-      });
+      mockClient.enqueue(MockResponse(
+        body: jsonEncode([
+          {'id': 'abc', 'name': 'Guide'},
+        ]),
+      ));
 
       final resource = makeResource(mockClient);
       final response = await resource.getOrderDownloads(3);
@@ -212,18 +212,17 @@ void main() {
       final url = mockClient.requests.single.url;
       expect(url.path, '/wp-json/cocart/v2/my-account/orders/3/downloads');
       expect(url.hasQuery, isFalse);
-      expect(response.toObject(), {
-        'downloads': [
-          {'download_id': 'abc', 'name': 'Guide'},
-        ],
-      });
+      expect(response.toList(), [
+        {'id': 'abc', 'name': 'Guide'},
+      ]);
+      expect(response.get('0.name'), 'Guide');
     });
 
     // --- getGuestOrderDownloads ---
 
     test('getGuestOrderDownloads sends the billing email to the same route',
         () async {
-      mockClient.enqueueJson({'downloads': <dynamic>[]});
+      mockClient.enqueue(const MockResponse(body: '[]'));
 
       final resource = makeResource(mockClient);
       final response = await resource.getGuestOrderDownloads(3, 'g@x.com');
@@ -231,7 +230,7 @@ void main() {
       final url = mockClient.requests.single.url;
       expect(url.path, '/wp-json/cocart/v2/my-account/orders/3/downloads');
       expect(url.queryParameters, {'email': 'g@x.com'});
-      expect(response.toObject(), {'downloads': <dynamic>[]});
+      expect(response.toList(), isEmpty);
     });
 
     // --- updateSubscriptionPaymentMethod ---
@@ -271,13 +270,18 @@ void main() {
     // --- getDownloads ---
 
     test('getDownloads calls correct path', () async {
-      mockClient.enqueueJson(<String, dynamic>{});
+      mockClient.enqueue(MockResponse(
+        body: jsonEncode([
+          {'id': 'abc', 'name': 'Guide'},
+        ]),
+      ));
 
       final resource = makeResource(mockClient);
-      await resource.getDownloads();
+      final response = await resource.getDownloads();
 
       expect(mockClient.requests.first.url.toString(),
           contains('my-account/downloads'));
+      expect(response.get('0.id'), 'abc');
     });
 
     // --- getReviews ---

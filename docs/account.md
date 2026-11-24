@@ -7,7 +7,7 @@ Registration, profile, password, address, order history, downloads, reviews and 
 
 > **Note:** All account routes call `cocart/v2/my-account/...` directly, bypassing the configurable namespace and REST prefix. This is by design — the Account API always lives at that fixed path.
 
-Each document the account routes return (the customer, an order, a subscription) has `object` (`customer`, `order`, `subscription`), and `actions` saying what the customer can do with it. A change also returns `result` with what it did (`{code, message}`, e.g. `account_updated` or `account_created`).
+Each document the account routes return (the customer, an order, a subscription) has `object` (`customer`, `order`, `subscription`). An order or subscription also has `allowed_actions`, the names of what the customer may do with it now (e.g. `pay`, `cancel`). A change also returns `result` with what it did (`{code, message}`, e.g. `account_updated` or `account_created`).
 
 `getProfile()`, `getOrder()`, `getGuestOrder()` and `getSubscription()` take `formatted: true` for prices formatted for display, and `metaKeys` for the meta keys to include: `getOrder(123, formatted: true, metaKeys: ['gift_message'])`.
 
@@ -129,7 +129,7 @@ cancelled.get('status.code'); // 'cancelled'
 
 ## Downloads
 
-Each returns the response as sent: `{downloads: [...]}`.
+Each answers with the list of downloads itself: read it with `toList()`.
 
 ```dart
 // The files one order can download (GET my-account/orders/{id}/downloads)
@@ -139,7 +139,7 @@ final downloads = await client.account().getOrderDownloads(123);
 final guestDownloads =
     await client.account().getGuestOrderDownloads(123, 'guest@example.com');
 
-for (final download in downloads.get('downloads') as List) {
+for (final download in downloads.toList()) {
   print(download);
 }
 
