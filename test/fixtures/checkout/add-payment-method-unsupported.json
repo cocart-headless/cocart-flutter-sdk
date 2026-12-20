@@ -1,0 +1,49 @@
+{
+  "name": "A gateway that only saves payment methods at checkout is refused with its code",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "addPaymentMethod",
+    "args": [
+      {
+        "payment_method": "stripe",
+        "payment_data": {
+          "wc-stripe-payment-method": "pm_card_visa"
+        }
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "cocart/v2/my-account/payment-methods",
+        "query": {},
+        "body": {
+          "payment_method": "stripe",
+          "payment_data": [
+            {
+              "key": "wc-stripe-payment-method",
+              "value": "pm_card_visa"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "code": "cocart_add_payment_method_unsupported",
+          "message": "This payment method can only be saved at checkout, if at all.",
+          "data": {
+            "status": 400
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": {
+      "code": "cocart_add_payment_method_unsupported"
+    }
+  }
+}

@@ -29,6 +29,7 @@
             "supports": {
               "tokenization": true,
               "save_payment": true,
+              "add_payment_method": true,
               "refunds": true,
               "subscriptions": true
             },
@@ -60,6 +61,7 @@
             "supports": {
               "tokenization": true,
               "save_payment": true,
+              "add_payment_method": true,
               "refunds": true,
               "subscriptions": false
             },
@@ -84,6 +86,7 @@
             "supports": {
               "tokenization": false,
               "save_payment": false,
+              "add_payment_method": false,
               "refunds": false,
               "subscriptions": false
             },

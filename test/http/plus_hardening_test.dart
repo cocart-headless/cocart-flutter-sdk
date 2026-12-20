@@ -37,6 +37,21 @@ void main() {
       }
     });
 
+    test('a 429 reads its wait from the body without a header', () async {
+      mock.enqueueJson({
+        'code': 'cocart_rate_limit_exceeded',
+        'message': 'Too soon.',
+        'data': {'status': 429, 'retry_after': 20},
+      }, statusCode: 429);
+
+      try {
+        await client().postRaw('cocart/v2/my-account/payment-methods');
+        fail('Expected a RateLimitException');
+      } on RateLimitException catch (e) {
+        expect(e.retryAfter, const Duration(seconds: 20));
+      }
+    });
+
     test('still reads Retry-After when that is all a proxy sends', () async {
       mock.enqueueJson({}, statusCode: 429, headers: {'Retry-After': '3'});
 

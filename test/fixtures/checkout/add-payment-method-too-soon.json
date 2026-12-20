@@ -1,0 +1,50 @@
+{
+  "name": "Adding another too soon is refused, and isn't sent again on its own",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "addPaymentMethod",
+    "args": [
+      {
+        "payment_method": "stripe",
+        "payment_data": {
+          "wc-stripe-payment-method": "pm_card_visa"
+        }
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "cocart/v2/my-account/payment-methods",
+        "query": {},
+        "body": {
+          "payment_method": "stripe",
+          "payment_data": [
+            {
+              "key": "wc-stripe-payment-method",
+              "value": "pm_card_visa"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 429,
+        "body": {
+          "code": "cocart_rate_limit_exceeded",
+          "message": "You cannot add a payment method so soon after the last one. Please wait 20 seconds.",
+          "data": {
+            "status": 429,
+            "retry_after": 20
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": {
+      "code": "cocart_rate_limit_exceeded"
+    }
+  }
+}

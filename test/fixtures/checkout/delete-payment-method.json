@@ -1,0 +1,56 @@
+{
+  "name": "Deletes a saved payment method, and returns it as it was",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "deletePaymentMethod",
+    "args": [
+      42
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "DELETE",
+        "path": "cocart/v2/my-account/payment-methods/42",
+        "query": {},
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "saved_payment_method",
+          "result": {
+            "code": "payment_method_deleted",
+            "message": "Payment method deleted."
+          },
+          "id": 42,
+          "payment_method": "stripe",
+          "payment_method_title": "Credit card",
+          "label": "Visa ending in 4242 (expires 12/30)",
+          "type": "CC",
+          "is_default": false,
+          "expires": "12/2030",
+          "allowed_actions": []
+        }
+      }
+    }
+  ],
+  "expect": {
+    "responseBody": {
+      "object": "saved_payment_method",
+      "result": {
+        "code": "payment_method_deleted",
+        "message": "Payment method deleted."
+      },
+      "id": 42,
+      "payment_method": "stripe",
+      "payment_method_title": "Credit card",
+      "label": "Visa ending in 4242 (expires 12/30)",
+      "type": "CC",
+      "is_default": false,
+      "expires": "12/2030",
+      "allowed_actions": []
+    }
+  }
+}

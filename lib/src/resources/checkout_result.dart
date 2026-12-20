@@ -20,23 +20,28 @@ abstract final class PaymentResultCode {
 
   /// A subscription's payment method changed.
   static const paymentMethodChanged = 'payment_method_changed';
+
+  /// A payment method was saved to the customer's account.
+  static const paymentMethodAdded = 'payment_method_added';
 }
 
 /// The outcome of a call that takes payment: placing an order, paying for an
-/// unpaid order, returning from an off-site step, or changing a
-/// subscription's payment method (CoCart Plus 2.0).
+/// unpaid order, returning from an off-site step, changing a subscription's
+/// payment method, or saving a payment method to the customer's account
+/// (CoCart Plus 2.0).
 ///
 /// Read from the response's `result`. A declined card is a result
 /// ([isFailed]), not an exception: exceptions are kept for requests the store
 /// refuses before it tries to take payment.
 class CheckoutResult {
   /// `result.code`: `order_placed`, `action_required`, `payment_pending`,
-  /// `payment_failed`, or `payment_method_changed` for a subscription (see
+  /// `payment_failed`, `payment_method_changed` for a subscription, or
+  /// `payment_method_added` for a saved payment method (see
   /// [PaymentResultCode]). A response without one reads as `payment_failed`.
   final String code;
 
-  /// The document returned: `order`, or `subscription` after a
-  /// subscription's payment method change.
+  /// The document returned: `order`, `subscription` after a subscription's
+  /// payment method change, or `saved_payment_method` after adding one.
   final String? object;
 
   /// The order's ID, when the document is an order.
@@ -53,6 +58,10 @@ class CheckoutResult {
 
   /// The subscription's ID, when the document is a subscription.
   final int? subscriptionId;
+
+  /// The saved payment method's ID, when the document is one. `null` until it
+  /// is saved.
+  final int? paymentMethodId;
 
   /// Where to send the customer: the off-site step when [needsRedirect],
   /// otherwise the page to show once the payment is done (the order-received
@@ -91,7 +100,8 @@ class CheckoutResult {
   /// What the action needs, e.g. `client_secret` or `redirect`.
   final Map<String, dynamic>? actionData;
 
-  /// The raw response: the order, or the subscription.
+  /// The raw response: the order, the subscription, or the saved payment
+  /// method.
   final CoCartResponse response;
 
   const CheckoutResult({
@@ -102,6 +112,7 @@ class CheckoutResult {
     this.orderNumber,
     this.orderStatus,
     this.subscriptionId,
+    this.paymentMethodId,
     this.redirectUrl,
     this.clientSecret,
     this.intentType,
@@ -116,10 +127,12 @@ class CheckoutResult {
   });
 
   /// Paid, nothing to pay, or held for review or offline payment: the order
-  /// is placed (or the subscription's payment method changed).
+  /// is placed (or the subscription's payment method changed, or the payment
+  /// method was saved).
   bool get isComplete =>
       (code == PaymentResultCode.orderPlaced ||
-          code == PaymentResultCode.paymentMethodChanged) &&
+          code == PaymentResultCode.paymentMethodChanged ||
+          code == PaymentResultCode.paymentMethodAdded) &&
       actionType == null;
 
   /// The order is placed but not paid yet: the customer pays outside the
@@ -161,7 +174,8 @@ class CheckoutResult {
     final actionData = _map(action?['data']);
     final error = _map(result['error']);
     final object = _text(data['object']);
-    final isOrder = object != 'subscription';
+    final isOrder =
+        object != 'subscription' && object != 'saved_payment_method';
     final code = _text(result['code']) ?? PaymentResultCode.paymentFailed;
     final status = _map(data['status']);
     final number = _text(data['number']) ??
@@ -175,7 +189,9 @@ class CheckoutResult {
       orderKey: isOrder ? _text(data['key']) : null,
       orderNumber: isOrder ? number : null,
       orderStatus: isOrder ? _text(status?['code']) : null,
-      subscriptionId: isOrder ? null : _integer(data['id']),
+      subscriptionId: object == 'subscription' ? _integer(data['id']) : null,
+      paymentMethodId:
+          object == 'saved_payment_method' ? _integer(data['id']) : null,
       redirectUrl: code == PaymentResultCode.actionRequired
           ? offSite ?? _webUrl(result['redirect_url'])
           : _webUrl(result['redirect_url']) ?? offSite,
@@ -199,6 +215,7 @@ class CheckoutResult {
   String toString() => 'CheckoutResult(code: $code, object: $object, '
       'orderId: $orderId, orderNumber: $orderNumber, '
       'orderStatus: $orderStatus, subscriptionId: $subscriptionId, '
+      'paymentMethodId: $paymentMethodId, '
       'actionType: $actionType, message: $message, errorCode: $errorCode)';
 
   static String? _text(Object? value) =>

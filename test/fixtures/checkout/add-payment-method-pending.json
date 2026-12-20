@@ -1,0 +1,63 @@
+{
+  "name": "The gateway hasn't confirmed the payment method yet: isPending, not complete",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "addPaymentMethod",
+    "args": [
+      {
+        "payment_method": "stripe",
+        "payment_data": {
+          "wc-stripe-payment-method": "pm_card_visa"
+        }
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "cocart/v2/my-account/payment-methods",
+        "query": {},
+        "body": {
+          "payment_method": "stripe",
+          "payment_data": [
+            {
+              "key": "wc-stripe-payment-method",
+              "value": "pm_card_visa"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "saved_payment_method",
+          "result": {
+            "code": "payment_pending",
+            "message": "The payment method has not been confirmed yet. Check your payment methods again shortly.",
+            "action": null,
+            "redirect_url": null,
+            "error": null
+          },
+          "id": null,
+          "payment_method": "stripe",
+          "payment_method_title": "Credit card",
+          "label": null,
+          "type": null,
+          "is_default": false,
+          "expires": null,
+          "allowed_actions": []
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "code": "payment_pending",
+      "isComplete": false,
+      "isPending": true,
+      "paymentMethodId": null
+    }
+  }
+}

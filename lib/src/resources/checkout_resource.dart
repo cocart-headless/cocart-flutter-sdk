@@ -34,9 +34,10 @@ class CheckoutResource {
   /// changed by then (`409 cocart_checkout_total_mismatch`). Don't call it
   /// just before placing the order.
   ///
-  /// [currency] shows the checkout in another currency (with a currency
-  /// switcher), [formatted] sends prices formatted for display, and [thumb]
-  /// adds each item's thumbnail.
+  /// [currency] shows the checkout in another currency (the store's own, or
+  /// one a plugin on the store adds; any other is
+  /// `400 cocart_invalid_currency`), [formatted] sends prices formatted for
+  /// display, and [thumb] adds each item's thumbnail.
   Future<CoCartResponse> get(
           {String? currency, bool? formatted, bool? thumb}) =>
       _http.getRaw(_route, queryParams: {

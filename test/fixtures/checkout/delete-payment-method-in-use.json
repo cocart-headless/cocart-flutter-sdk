@@ -1,0 +1,36 @@
+{
+  "name": "A payment method a subscription still needs can't be deleted",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "deletePaymentMethod",
+    "args": [
+      42
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "DELETE",
+        "path": "cocart/v2/my-account/payment-methods/42",
+        "query": {},
+        "body": null
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": "cocart_payment_method_cannot_be_deleted",
+          "message": "This payment method is in use, e.g. by a subscription. Add another payment method or choose a different default, then try again.",
+          "data": {
+            "status": 409
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "error": {
+      "code": "cocart_payment_method_cannot_be_deleted"
+    }
+  }
+}

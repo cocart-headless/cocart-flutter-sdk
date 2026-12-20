@@ -1,0 +1,60 @@
+{
+  "name": "Makes a saved payment method the customer's default, and returns it",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "setDefaultPaymentMethod",
+    "args": [
+      57
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "cocart/v2/my-account/payment-methods/57/default",
+        "query": {},
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "saved_payment_method",
+          "result": {
+            "code": "default_payment_method_set",
+            "message": "Mastercard ending in 4444 (expires 01/29) is now your default payment method."
+          },
+          "id": 57,
+          "payment_method": "woocommerce_payments",
+          "payment_method_title": "WooPayments",
+          "label": "Mastercard ending in 4444 (expires 01/29)",
+          "type": "CC",
+          "is_default": true,
+          "expires": "01/2029",
+          "allowed_actions": [
+            "delete"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "responseBody": {
+      "object": "saved_payment_method",
+      "result": {
+        "code": "default_payment_method_set",
+        "message": "Mastercard ending in 4444 (expires 01/29) is now your default payment method."
+      },
+      "id": 57,
+      "payment_method": "woocommerce_payments",
+      "payment_method_title": "WooPayments",
+      "label": "Mastercard ending in 4444 (expires 01/29)",
+      "type": "CC",
+      "is_default": true,
+      "expires": "01/2029",
+      "allowed_actions": [
+        "delete"
+      ]
+    }
+  }
+}

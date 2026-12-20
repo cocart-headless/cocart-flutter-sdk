@@ -1,0 +1,69 @@
+{
+  "name": "A declined card when adding a payment method is a failed result (a 200), not an exception",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "addPaymentMethod",
+    "args": [
+      {
+        "payment_method": "stripe",
+        "payment_data": {
+          "wc-stripe-payment-method": "pm_card_chargeDeclined"
+        }
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "cocart/v2/my-account/payment-methods",
+        "query": {},
+        "body": {
+          "payment_method": "stripe",
+          "payment_data": [
+            {
+              "key": "wc-stripe-payment-method",
+              "value": "pm_card_chargeDeclined"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "saved_payment_method",
+          "result": {
+            "code": "payment_failed",
+            "message": "Your card was declined. Please try a different card.",
+            "action": null,
+            "redirect_url": null,
+            "error": {
+              "code": "card_declined",
+              "gateway_code": "generic_decline",
+              "gateway_message": "Your card was declined."
+            }
+          },
+          "id": null,
+          "payment_method": "stripe",
+          "payment_method_title": "Credit card",
+          "label": null,
+          "type": null,
+          "is_default": false,
+          "expires": null,
+          "allowed_actions": []
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "code": "payment_failed",
+      "isComplete": false,
+      "isFailed": true,
+      "message": "Your card was declined. Please try a different card.",
+      "errorCode": "card_declined",
+      "paymentMethodId": null
+    }
+  }
+}

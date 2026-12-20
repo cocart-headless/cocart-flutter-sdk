@@ -462,11 +462,17 @@ class CoCartHttpClient {
     // A rate limit is never a validation error, whatever its code says.
     if (status == 429) {
       final retryAfter = _retryAfterHeader(response.headers);
+      // Adding a payment method too soon only says the wait in the body
+      // (`data.retry_after`).
+      final details = data['data'];
+      final wait = details is Map ? details['retry_after'] : null;
       return RateLimitException(
         message,
         retryAfter: retryAfter != null
             ? Duration(seconds: int.tryParse(retryAfter.trim()) ?? 60)
-            : null,
+            : wait is int
+                ? Duration(seconds: wait)
+                : null,
         statusCode: 429,
         data: data,
       );

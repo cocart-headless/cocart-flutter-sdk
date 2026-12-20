@@ -1,0 +1,73 @@
+{
+  "name": "A card that needs 3D Secure to be saved gives needsConfirmation, with no ID until it is saved",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "addPaymentMethod",
+    "args": [
+      {
+        "payment_method": "stripe",
+        "payment_data": {
+          "wc-stripe-payment-method": "pm_card_threeDSecure2Required"
+        }
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "cocart/v2/my-account/payment-methods",
+        "query": {},
+        "body": {
+          "payment_method": "stripe",
+          "payment_data": [
+            {
+              "key": "wc-stripe-payment-method",
+              "value": "pm_card_threeDSecure2Required"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "saved_payment_method",
+          "result": {
+            "code": "action_required",
+            "message": "Confirm the payment method to finish adding it.",
+            "action": {
+              "type": "stripe_confirm_payment",
+              "data": {
+                "client_secret": "seti_secret_42",
+                "intent_type": "setup_intent"
+              }
+            },
+            "redirect_url": null,
+            "error": null
+          },
+          "id": null,
+          "payment_method": "stripe",
+          "payment_method_title": "Credit card",
+          "label": null,
+          "type": null,
+          "is_default": false,
+          "expires": null,
+          "allowed_actions": []
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "code": "action_required",
+      "isComplete": false,
+      "needsConfirmation": true,
+      "needsRedirect": false,
+      "clientSecret": "seti_secret_42",
+      "intentType": "setup_intent",
+      "paymentMethodId": null,
+      "orderId": null
+    }
+  }
+}

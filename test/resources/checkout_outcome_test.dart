@@ -185,7 +185,7 @@ void main() {
 
   test('an error the store answered with is kept', () async {
     mockClient.enqueueJson({
-      'code': 'cocart_cant_checkout_empty_cart',
+      'code': 'cocart_cart_empty',
       'message': 'Cannot checkout with empty cart.',
       'data': {'status': 400},
     }, statusCode: 400);
@@ -195,7 +195,7 @@ void main() {
       fail('The error should reach the caller');
     } on CoCartException catch (e) {
       expect(e, isNot(isA<CheckoutOutcomeUnknownException>()));
-      expect(e.errorCode, 'cocart_cant_checkout_empty_cart');
+      expect(e.errorCode, 'cocart_cart_empty');
     }
   });
 }

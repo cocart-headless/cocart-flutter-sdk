@@ -18,7 +18,7 @@ void main() {
       .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
 
-  test('every shared fixture is here', () => expect(files, hasLength(53)));
+  test('every shared fixture is here', () => expect(files, hasLength(63)));
 
   group('checkout fixtures', () {
     for (final file in files) {
@@ -133,8 +133,17 @@ Future<Object> call(CoCartHttpClient http, Map<String, dynamic> call) async {
       i < args.length ? args[i] as Map<String, dynamic> : {};
 
   if (call['target'] == 'account') {
-    return AccountResource(http)
-        .updateSubscriptionPaymentMethod(args[0] as int, obj(1));
+    final account = AccountResource(http);
+    return switch (call['method']) {
+      'updateSubscriptionPaymentMethod' =>
+        account.updateSubscriptionPaymentMethod(args[0] as int, obj(1)),
+      'getPaymentMethods' => account.getPaymentMethods(),
+      'addPaymentMethod' => account.addPaymentMethod(obj(0)),
+      'deletePaymentMethod' => account.deletePaymentMethod(args[0] as int),
+      'setDefaultPaymentMethod' =>
+        account.setDefaultPaymentMethod(args[0] as int),
+      final method => throw StateError('unknown account method $method'),
+    };
   }
 
   final checkout = CheckoutResource(http);
@@ -182,6 +191,7 @@ Object? field(CheckoutResult result, String key) => switch (key) {
       'orderNumber' => result.orderNumber,
       'orderStatus' => result.orderStatus,
       'subscriptionId' => result.subscriptionId,
+      'paymentMethodId' => result.paymentMethodId,
       'redirectUrl' => result.redirectUrl,
       'clientSecret' => result.clientSecret,
       'intentType' => result.intentType,

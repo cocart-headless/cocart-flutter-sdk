@@ -1,0 +1,82 @@
+{
+  "name": "Lists the customer's saved payment methods from their account, as a list",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "getPaymentMethods",
+    "args": []
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "cocart/v2/my-account/payment-methods",
+        "query": {},
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": [
+          {
+            "object": "saved_payment_method",
+            "id": 42,
+            "payment_method": "stripe",
+            "payment_method_title": "Credit card",
+            "label": "Visa ending in 4242 (expires 12/30)",
+            "type": "CC",
+            "is_default": true,
+            "expires": "12/2030",
+            "allowed_actions": [
+              "delete"
+            ]
+          },
+          {
+            "object": "saved_payment_method",
+            "id": 57,
+            "payment_method": "woocommerce_payments",
+            "payment_method_title": "WooPayments",
+            "label": "Mastercard ending in 4444 (expires 01/29)",
+            "type": "CC",
+            "is_default": false,
+            "expires": "01/2029",
+            "allowed_actions": [
+              "set_default",
+              "delete"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "responseBody": [
+      {
+        "object": "saved_payment_method",
+        "id": 42,
+        "payment_method": "stripe",
+        "payment_method_title": "Credit card",
+        "label": "Visa ending in 4242 (expires 12/30)",
+        "type": "CC",
+        "is_default": true,
+        "expires": "12/2030",
+        "allowed_actions": [
+          "delete"
+        ]
+      },
+      {
+        "object": "saved_payment_method",
+        "id": 57,
+        "payment_method": "woocommerce_payments",
+        "payment_method_title": "WooPayments",
+        "label": "Mastercard ending in 4444 (expires 01/29)",
+        "type": "CC",
+        "is_default": false,
+        "expires": "01/2029",
+        "allowed_actions": [
+          "set_default",
+          "delete"
+        ]
+      }
+    ]
+  }
+}

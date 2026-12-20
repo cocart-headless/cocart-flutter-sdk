@@ -1,0 +1,91 @@
+{
+  "name": "Saves a payment method without an order: payment_data sent as pairs, and the saved method's ID in paymentMethodId, not orderId",
+  "source": "CoCart Plus 2.0 spec",
+  "call": {
+    "target": "account",
+    "method": "addPaymentMethod",
+    "args": [
+      {
+        "payment_method": "stripe",
+        "payment_data": {
+          "wc-stripe-payment-method": "pm_card_visa"
+        },
+        "is_default": true
+      }
+    ]
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "cocart/v2/my-account/payment-methods",
+        "query": {},
+        "body": {
+          "payment_method": "stripe",
+          "payment_data": [
+            {
+              "key": "wc-stripe-payment-method",
+              "value": "pm_card_visa"
+            }
+          ],
+          "is_default": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "object": "saved_payment_method",
+          "result": {
+            "code": "payment_method_added",
+            "message": "Payment method added.",
+            "action": null,
+            "redirect_url": null,
+            "error": null
+          },
+          "id": 42,
+          "payment_method": "stripe",
+          "payment_method_title": "Credit card",
+          "label": "Visa ending in 4242 (expires 12/30)",
+          "type": "CC",
+          "is_default": true,
+          "expires": "12/2030",
+          "allowed_actions": [
+            "delete"
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "result": {
+      "code": "payment_method_added",
+      "object": "saved_payment_method",
+      "isComplete": true,
+      "isFailed": false,
+      "message": "Payment method added.",
+      "paymentMethodId": 42,
+      "orderId": null,
+      "subscriptionId": null
+    },
+    "responseBody": {
+      "object": "saved_payment_method",
+      "result": {
+        "code": "payment_method_added",
+        "message": "Payment method added.",
+        "action": null,
+        "redirect_url": null,
+        "error": null
+      },
+      "id": 42,
+      "payment_method": "stripe",
+      "payment_method_title": "Credit card",
+      "label": "Visa ending in 4242 (expires 12/30)",
+      "type": "CC",
+      "is_default": true,
+      "expires": "12/2030",
+      "allowed_actions": [
+        "delete"
+      ]
+    }
+  }
+}

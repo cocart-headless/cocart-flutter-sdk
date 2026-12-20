@@ -110,7 +110,7 @@ Extends `CoCartException` with:
 | 403 | `AuthException` | Expired token, insufficient permissions |
 | 404 | `CoCartException` | Endpoint not found, product not found |
 | 409 | `CoCartException` | A refused state, whatever its code says: `cocart_order_invalid_status`, `cocart_payment_in_progress`, `cocart_checkout_total_mismatch` |
-| 429 | `RateLimitException` | Too many requests. `retryAfter` comes from `RateLimit-Retry-After` (what CoCart Plus sends), else `Retry-After` |
+| 429 | `RateLimitException` | Too many requests. `retryAfter` comes from `RateLimit-Retry-After` (what CoCart Plus sends), else `Retry-After`, else `data.retry_after` in the response |
 | 5xx | `CoCartException` | Server error |
 | Network failure | `NetworkException` | Timeout, no connection |
 
