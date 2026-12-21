@@ -69,9 +69,9 @@ void main() {
 
     test('getExtensions', () {
       expect(
-          response('{"extensions":{"recurring_totals":{"abc":{}}}}')
-              .getExtensions(),
-          contains('recurring_totals'));
+          response('{"extensions":{"recurring_totals":[{"item_key":"abc"}]}}')
+              .getExtensions()['recurring_totals'],
+          hasLength(1));
       expect(response('{"extensions":[]}').getExtensions(), isEmpty);
       expect(recordedCart().getExtensions(), isEmpty);
     });
