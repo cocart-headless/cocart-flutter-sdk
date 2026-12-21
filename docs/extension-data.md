@@ -38,8 +38,8 @@ for (final item in response.getItems()) {
   print('${subscription['price_string']} ${subscription['first_renewal']['html']}');
 }
 
-// One entry per recurring cart, keyed by the subscription's item key.
-final recurring = response.getExtensions()['recurring_totals'];
+// One entry per billing schedule in the cart.
+final recurring = response.getExtensions()['recurring_totals'] ?? [];
 ```
 
 ## Shapes
@@ -67,7 +67,7 @@ final recurring = response.getExtensions()['recurring_totals'];
 | `rest_url` | string | Ready-made request: on a product it adds it to the cart with this option, on a cart item it switches to it |
 | `selected` | bool | Cart items only: the option the item has now |
 
-`recurring_totals` (cart) is keyed by the subscription's item key. Each entry has `totals` (`period`, `subtotal`, `total`, `label`, and `first_renewal` with `date`, `formatted_date`, `labelled`), and may have `coupons`, `shipping` (shaped like the cart's `shipping`), `fees` (keyed by fee ID) and `taxes`. Milo Subscriptions sends no `coupons` or `label`.
+`recurring_totals` (cart) is a list with an entry for each billing schedule in the cart. Each entry has `key` (the billing schedule), `item_key` (the first cart item on it) and `totals` (`period`, `subtotal`, `total`, `label`, and `first_renewal` with `date`, `formatted_date`, `labelled`), and may have `coupons`, `shipping` (shaped like the cart's `shipping`), `fees` (keyed by fee ID) and `taxes`. Milo Subscriptions sends no `coupons` or `label`.
 
 ### Gifting
 
